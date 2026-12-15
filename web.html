@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#10233f">
+  <title>DAGARI BUILDING MATERIALS</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="stylesheet" href="app.css">
+  <style>
+    .daily-archive-panel .table{min-width:760px}
+    .daily-archive-controls{display:grid;grid-template-columns:minmax(180px,260px) 1fr;align-items:end;gap:12px;margin:14px 0}
+    .archive-help,.archive-count{color:var(--muted);font-size:13px}
+    .archive-count{display:block;margin-top:8px}
+    .powered-by{display:flex;align-items:baseline;gap:7px;margin-top:13px;padding:11px 8px 0;border-top:1px solid rgba(255,255,255,.09)}
+    .powered-by span{color:#9fb0c6;font-size:8px;font-weight:800;letter-spacing:.14em}
+    .powered-by strong{color:#ffb077;font-family:Georgia,"Times New Roman",serif;font-size:12px;letter-spacing:.1em}
+    #adminLogin{padding:20px 20px 72px}
+    .login-powered-by{position:absolute;left:50vw;bottom:24px;display:flex;align-items:baseline;gap:8px;transform:translateX(-50%)}
+    .login-powered-by span{color:rgba(255,255,255,.7);font-size:9px;font-weight:800;letter-spacing:.16em}
+    .login-powered-by strong{color:#ffb077;font-family:Georgia,"Times New Roman",serif;font-size:15px;letter-spacing:.12em}
+    @media(max-height:560px){#adminLogin{align-content:start;overflow-y:auto}.login-powered-by{position:static;margin:18px auto 0;transform:none}}
+    @media(max-width:600px){.daily-archive-controls{grid-template-columns:1fr}}
+  </style>
+</head>
+<body>
+<div class="app">
+  <aside class="sidebar" id="sidebar">
+    <div class="brand"><div class="logo">D</div><div><strong>DAGARI</strong><small>BUILDING MATERIALS</small></div></div>
+    <nav class="side-nav">
+      <button class="nav-item active" data-view="dashboard" data-admin-only>⌂ Dashboard</button>
+      <button class="nav-item" data-view="shop">▦ Shop & Catalogue</button>
+      <button class="nav-item" data-view="pos">▣ Point of Sale</button>
+      <button class="nav-item" data-view="inventory">⬡ Inventory</button>
+      <button class="nav-item" data-view="sales">↗ Sales & Invoices</button>
+      <button class="nav-item" data-view="customers">♙ Customers</button>
+      <button class="nav-item" data-view="suppliers" data-admin-only>▤ Suppliers & Purchases</button>
+      <button class="nav-item" data-view="expenses" data-admin-only>₦ Expenses</button>
+      <button class="nav-item" data-view="orders">♢ Orders & Delivery</button>
+      <button class="nav-item" data-view="reports" data-admin-only>▥ Reports</button>
+      <button class="nav-item" data-view="settings" data-admin-only>⚙ Settings</button>
+    </nav>
+    <div class="sidebar-bottom"><div class="user-chip"><div class="avatar">SA</div><div><strong>Administrator</strong><small>Super Administrator</small></div></div><div class="powered-by"><span>POWERED BY</span><strong>DAGARI-JR</strong></div></div>
+  </aside>
+  <div class="sidebar-overlay" id="sidebarOverlay"></div>
+
+  <main class="main">
+    <header class="topbar">
+      <div style="display:flex;align-items:center;gap:10px"><button class="icon-btn mobile-menu" id="mobileMenu">☰</button><h1 id="pageTitle">Dashboard</h1></div>
+      <div class="top-actions"><span class="offline-badge" id="networkBadge">Cloud not connected</span><button class="icon-btn" title="Notifications">♢</button><button class="icon-btn" id="logoutButton" title="Sign out">↪</button></div>
+    </header>
+
+    <div class="content">
+      <section class="view active" id="dashboard">
+        <div class="stats">
+          <div class="stat-card"><div class="stat-label">Today's sales</div><div class="stat-value" data-stat="todaySales">₦0</div><div class="stat-note">From recorded sales</div></div>
+          <div class="stat-card"><div class="stat-label">Inventory value</div><div class="stat-value" data-stat="inventoryValue">₦0</div><div class="stat-note">At recorded costs</div></div>
+          <div class="stat-card"><div class="stat-label">Customers owing</div><div class="stat-value" data-stat="customerDebt">₦0</div><div class="stat-note">Outstanding balances</div></div>
+          <div class="stat-card"><div class="stat-label">Low-stock items</div><div class="stat-value" data-stat="lowStock">0</div><div class="stat-note">Needs review</div></div>
+        </div>
+        <div class="panel-grid">
+          <div class="panel"><h2>Sales overview</h2><div class="chart" id="salesChart"><div class="bar" style="height:8%"><span>Mon</span></div><div class="bar" style="height:8%"><span>Tue</span></div><div class="bar" style="height:8%"><span>Wed</span></div><div class="bar" style="height:8%"><span>Thu</span></div><div class="bar" style="height:8%"><span>Fri</span></div><div class="bar" style="height:8%"><span>Sat</span></div><div class="bar" style="height:8%"><span>Sun</span></div></div></div>
+          <div class="panel"><h2>Attention needed</h2><div class="alert-list"><div class="alert-item"><strong>Low stock</strong><span class="pill orange" data-stat="lowStockBadge">0 items</span></div><div class="alert-item"><strong>Pending orders</strong><span class="pill" data-stat="pendingOrders">0</span></div><div class="alert-item"><strong>Recorded expenses</strong><span class="pill" data-stat="expenseCount">0</span></div></div></div>
+        </div>
+      </section>
+
+      <section class="view" id="shop">
+        <div class="toolbar"><div class="search"><input id="productSearch" placeholder="Search products or product code"></div><button class="primary" data-open="productModal" data-admin-only data-admin-only-trigger="true">+ Add product</button></div>
+        <h3>Product categories</h3><div class="grid-cards" id="categoryCards"></div>
+        <h3 style="margin-top:24px">Products</h3><div class="grid-cards" id="productCards"></div>
+      </section>
+
+      <section class="view" id="pos">
+        <div class="toolbar"><div class="search"><input id="posSearch" placeholder="Search product to add"></div><button class="secondary" id="clearCart">Clear sale</button></div>
+        <div class="pos-layout"><div class="pos-products" id="posProducts"></div><aside class="cart"><h3>Current sale</h3><div id="cartRows"></div><div class="totals"><div class="total-line"><span>Subtotal</span><strong id="cartSubtotal">₦0</strong></div><div class="total-line" data-admin-only><span>Discount</span><input id="cartDiscount" type="number" min="0" value="0" style="width:90px;border:1px solid var(--line);border-radius:6px;padding:5px"></div><div class="total-line grand"><span>Total</span><strong id="cartTotal">₦0</strong></div></div><div class="field" style="margin-bottom:10px"><select id="cartCustomer"><option value="walk-in">Walk-in customer</option></select></div><button class="primary" id="completeSale" style="width:100%">Complete sale</button></aside></div>
+      </section>
+
+      <section class="view" id="inventory">
+        <div class="toolbar"><div class="search"><input id="inventorySearch" placeholder="Search inventory"></div><button class="primary" data-open="stockModal" data-admin-only data-admin-only-trigger="true">+ Record stock movement</button></div>
+        <div class="table-wrap"><table class="table"><thead><tr><th>Product</th><th>Unit</th><th>Available</th><th>Minimum</th><th>Status</th><th>Recorded cost</th></tr></thead><tbody id="inventoryRows"></tbody></table></div>
+      </section>
+
+      <section class="view" id="sales">
+        <div class="toolbar"><div class="search"><input placeholder="Search sales"></div><button class="primary" id="exportSales">Download CSV</button></div>
+        <div class="table-wrap"><table class="table"><thead><tr><th>Transaction</th><th>Date</th><th>Customer</th><th>Total</th><th>Payment</th><th>Action</th></tr></thead><tbody id="salesRows"></tbody></table></div>
+      </section>
+
+      <section class="view" id="customers">
+        <div class="toolbar"><div class="search"><input id="customerSearch" placeholder="Search customers"></div><button class="primary" data-open="customerModal">+ Add customer</button></div>
+        <p class="archive-help">Only customers who explicitly agreed to SMS greetings should be marked as opted in. Existing customers default to not opted in.</p>
+        <div class="table-wrap"><table class="table"><thead><tr><th>Name</th><th>Type</th><th>Phone</th><th>Address</th><th>Balance</th><th>SMS permission</th></tr></thead><tbody id="customerRows"></tbody></table></div>
+      </section>
+
+      <section class="view" id="suppliers">
+        <div class="toolbar"><div class="search"><input placeholder="Search suppliers"></div><button class="primary" data-open="supplierModal" data-admin-only data-admin-only-trigger="true">+ Add supplier</button></div>
+        <div class="table-wrap"><table class="table"><thead><tr><th>Supplier</th><th>Phone</th><th>Address</th><th>Balance</th></tr></thead><tbody id="supplierRows"></tbody></table></div>
+      </section>
+
+      <section class="view" id="expenses">
+        <div class="toolbar"><div class="search"><input placeholder="Search expenses"></div><button class="primary" data-open="expenseModal" data-admin-only data-admin-only-trigger="true">+ Record expense</button></div>
+        <div class="table-wrap"><table class="table"><thead><tr><th>Date</th><th>Description</th><th>Category</th><th>Method</th><th>Amount</th></tr></thead><tbody id="expenseRows"></tbody></table></div>
+      </section>
+
+      <section class="view" id="orders">
+        <div class="toolbar"><div class="search"><input placeholder="Search orders"></div><button class="primary" data-open="orderModal">+ Add order</button></div>
+        <div class="table-wrap"><table class="table"><thead><tr><th>Order</th><th>Customer</th><th>Date</th><th>Fulfilment</th><th>Status</th></tr></thead><tbody id="orderRows"></tbody></table></div>
+      </section>
+
+      <section class="view" id="reports">
+        <div class="stats"><div class="stat-card"><div class="stat-label">Gross recorded sales</div><div class="stat-value" data-stat="grossSales">₦0</div></div><div class="stat-card"><div class="stat-label">Recorded expenses</div><div class="stat-value" data-stat="expenses">₦0</div></div><div class="stat-card"><div class="stat-label">Customer receivables</div><div class="stat-value" data-stat="receivables">₦0</div></div><div class="stat-card"><div class="stat-label">Supplier balances</div><div class="stat-value" data-stat="supplierDebt">₦0</div></div></div>
+        <div class="customer-block"><div class="panel"><h3>Financial summary</h3><div id="financialSummary" class="mini-list"></div></div><div class="panel"><h3>Business information</h3><div class="mini-list"><div class="mini-row"><strong>DAGARI BUILDING MATERIALS</strong></div><div class="mini-row"><span>Opposite GMSS, Dengi, Kanam LGA, Nigeria</span></div><div class="mini-row"><strong>09135697844</strong></div><div class="mini-row"><span>abdulmalikdagari49@gmail.com</span></div></div></div></div>
+      </section>
+
+      <section class="view" id="settings">
+        <div class="settings-grid"><div class="panel"><h3>Business settings</h3><div class="form-grid"><div class="field"><label>Business name</label><input value="DAGARI BUILDING MATERIALS" id="settingName"></div><div class="field"><label>Currency</label><input value="Nigerian Naira (₦)" id="settingCurrency"></div><div class="field full"><label>Address</label><input value="Opposite GMSS, Dengi, Kanam Local Government Area, Nigeria" id="settingAddress"></div><div class="field"><label>Phone</label><input value="09135697844" id="settingPhone"></div><div class="field"><label>Email</label><input value="abdulmalikdagari49@gmail.com" id="settingEmail"></div></div><button class="primary" id="saveSettings" style="margin-top:12px">Save settings</button></div><div class="panel"><h3>Shared data controls</h3><p style="color:var(--muted);font-size:13px">Records are shared through Supabase after secure sign-in. Export a backup before clearing cloud records.</p><button class="secondary" id="exportBackup">Export JSON backup</button><button class="secondary danger" id="clearData" style="margin-left:6px">Clear all business data</button></div></div>
+        <div class="panel activity-panel" data-admin-only><h3>SMS greeting drafts</h3><p class="archive-help">Edit and save draft wording for future SMS. Drafts are not sent automatically; SMS sending still needs provider setup, scheduling, and your final approval. Keep messages brief because long SMS can cost more.</p><div class="form-grid"><div class="field"><label for="smsTemplateNewMonth">Happy New Month</label><textarea id="smsTemplateNewMonth" rows="3"></textarea></div><div class="field"><label for="smsTemplateNewYear">New Year + January greeting</label><textarea id="smsTemplateNewYear" rows="3"></textarea></div><div class="field"><label for="smsTemplateEidFitr">Eid al-Fitr</label><textarea id="smsTemplateEidFitr" rows="3"></textarea></div><div class="field"><label for="smsTemplateEidAdha">Eid al-Adha</label><textarea id="smsTemplateEidAdha" rows="3"></textarea></div><div class="field"><label for="smsTemplateIndependenceDay">Nigeria Independence Day</label><textarea id="smsTemplateIndependenceDay" rows="3"></textarea></div><div class="field"><label for="smsTemplateChristmas">Christmas</label><textarea id="smsTemplateChristmas" rows="3"></textarea></div></div><p class="archive-help">Available placeholders: <code>{customer_name}</code> and <code>{business_name}</code>.</p><button class="primary" id="saveSmsTemplates">Save greeting drafts</button></div>
+        <div class="panel activity-panel"><h3>Account access</h3><p style="color:var(--muted);font-size:13px">Administrator and staff accounts are managed through Supabase Authentication. Assign each account its Dagari role in the Supabase SQL setup.</p></div>
+        <div class="panel activity-panel daily-archive-panel" data-admin-only><h3>Daily business archive</h3><p class="archive-help">New sales, product entries and other business activities are saved to the shared cloud with their date and time. Select a day to review its records. Older activities cannot be assigned accurate times retroactively.</p><div class="daily-archive-controls"><div class="field"><label for="dailyArchiveDate">Record date</label><input id="dailyArchiveDate" type="date"></div><div><button class="secondary" id="downloadDailyArchive">Download Excel (.xlsx)</button><small id="dailyArchiveCount" class="archive-count"></small></div></div><div class="table-wrap"><table class="table"><thead><tr><th>Date and time</th><th>Activity</th><th>Recorded by</th><th>Details</th></tr></thead><tbody id="dailyArchiveRows"></tbody></table></div></div>
+        <div class="panel activity-panel"><h3>Administrator activity</h3><div class="mini-list" id="activityLog"></div></div>
+      </section>
+
+      <section class="view" id="audit">
+        <div class="toolbar"><div class="search"><input id="activitySearch" placeholder="Search activities"></div></div>
+        <div class="table-wrap"><table class="table"><thead><tr><th>Date</th><th>Admin</th><th>Activity</th><th>Details</th></tr></thead><tbody id="activityRows"></tbody></table></div>
+      </section>
+    </div>
+  </main>
+</div>
+
+<div class="modal-backdrop" id="productModal"><div class="modal"><div class="modal-head"><h2 id="productModalTitle">Add product</h2><button class="close" data-close>×</button></div><form id="productForm" class="form-grid"><input type="hidden" name="id"><div class="field"><label>Product name</label><input name="name" required></div><div class="field"><label>Product code</label><input name="code" required></div><div class="field"><label>Category</label><select name="category"></select></div><div class="field"><label>Unit</label><select name="unit"><option>Bags</option><option>Pieces</option><option>Lengths</option><option>Bundles</option><option>Tons</option><option>Kilograms</option><option>Cubic metres</option><option>Trips</option><option>Rolls</option><option>Cartons</option><option>Square metres</option><option>Custom unit</option></select></div><div class="field"><label>Buying cost</label><input name="cost" type="number" min="0" step="0.01" value="0" required></div><div class="field"><label>Selling price</label><input name="price" type="number" min="0" step="0.01" required></div><div class="field"><label>Opening stock</label><input name="stock" type="number" min="0" step="1" value="0" required></div><div class="field"><label>Minimum stock</label><input name="minimum" type="number" min="0" step="1" value="0" required></div><div class="field full"><label>Description</label><textarea name="description"></textarea></div><div class="field full"><button class="primary" type="submit">Save product</button></div></form></div></div>
+
+<div class="modal-backdrop" id="customerModal"><div class="modal"><div class="modal-head"><h2>Add customer</h2><button class="close" data-close>×</button></div><form id="customerForm" class="form-grid"><div class="field"><label>Name</label><input name="name" required></div><div class="field"><label>Customer type</label><select name="type"><option>Walk-in customer</option><option>Retail customer</option><option>Wholesale customer</option><option>Contractor</option><option>Corporate customer</option></select></div><div class="field"><label>Phone</label><input name="phone" type="tel"></div><div class="field"><label>Address</label><input name="address"></div><div class="field full"><label><input name="smsOptIn" type="checkbox"> Customer has agreed to receive monthly SMS greetings</label><small class="archive-help">Only check this after the customer clearly gives permission. Leave unchecked otherwise.</small></div><div class="field full"><button class="primary" type="submit">Save customer</button></div></form></div></div>
+
+<div class="modal-backdrop" id="supplierModal"><div class="modal"><div class="modal-head"><h2>Add supplier</h2><button class="close" data-close>×</button></div><form id="supplierForm" class="form-grid"><div class="field"><label>Supplier name</label><input name="name" required></div><div class="field"><label>Phone</label><input name="phone"></div><div class="field full"><label>Address</label><input name="address"></div><div class="field full"><button class="primary" type="submit">Save supplier</button></div></form></div></div>
+
+<div class="modal-backdrop" id="expenseModal"><div class="modal"><div class="modal-head"><h2>Record expense</h2><button class="close" data-close>×</button></div><form id="expenseForm" class="form-grid"><div class="field"><label>Description</label><input name="description" required></div><div class="field"><label>Category</label><select name="category"><option>Transportation</option><option>Shop rent</option><option>Staff salaries</option><option>Electricity</option><option>Loading/offloading</option><option>Vehicle maintenance</option><option>Delivery</option><option>Repairs</option><option>Other</option></select></div><div class="field"><label>Amount</label><input name="amount" type="number" min="0" step="0.01" required></div><div class="field"><label>Payment method</label><select name="method"><option>Cash</option><option>Bank transfer</option><option>POS</option></select></div><div class="field full"><button class="primary" type="submit">Save expense</button></div></form></div></div>
+
+<div class="modal-backdrop" id="orderModal"><div class="modal"><div class="modal-head"><h2>Add order</h2><button class="close" data-close>×</button></div><form id="orderForm" class="form-grid"><div class="field"><label>Customer name</label><input name="customer" required></div><div class="field"><label>Fulfilment</label><select name="fulfilment"><option>Pickup</option><option>Delivery</option></select></div><div class="field full"><label>Delivery address</label><input name="address"></div><div class="field"><label>Status</label><select name="status"><option>Pending</option><option>Confirmed</option><option>Processing</option><option>Ready for pickup</option><option>Out for delivery</option><option>Delivered</option><option>Cancelled</option></select></div><div class="field full"><button class="primary" type="submit">Save order</button></div></form></div></div>
+
+<div class="modal-backdrop" id="stockModal"><div class="modal"><div class="modal-head"><h2>Record stock movement</h2><button class="close" data-close>×</button></div><form id="stockForm" class="form-grid"><div class="field"><label>Product</label><select name="product" id="stockProduct"></select></div><div class="field"><label>Movement type</label><select name="type"><option value="received">Stock received</option><option value="adjustment">Stock adjustment</option><option value="damaged">Damaged goods</option><option value="returned">Stock returned</option></select></div><div class="field"><label>Quantity change</label><input name="quantity" type="number" step="1" required></div><div class="field"><label>Reason</label><input name="reason" required></div><div class="field full"><button class="primary" type="submit">Record movement</button></div></form></div></div>
+
+<div class="admin-login" id="adminLogin">
+  <form class="login-card" id="loginForm">
+    <div class="login-logo">D</div>
+    <p class="login-eyebrow">DAGARI BUILDING MATERIALS</p>
+    <h2>Sign in to DAGARI</h2>
+    <p class="login-help">Sign in with the email account assigned to you by the administrator/staff.</p>
+    <div class="field"><label>Email address</label><input id="loginEmail" type="email" autocomplete="username" required></div>
+    <div class="field"><label>Password</label><input id="loginPassword" type="password" autocomplete="current-password" required></div>
+    <p class="login-success" id="loginSuccess" role="status" hidden></p>
+    <p class="login-error" id="loginError" role="alert"></p>
+    <button class="primary login-button" type="submit">Sign in securely</button>
+    <button class="login-link" id="forgotPasswordButton" type="button">Forgot password?</button>
+  </form>
+  <form class="login-card" id="resetPasswordForm" hidden>
+    <div class="login-logo">D</div>
+    <p class="login-eyebrow">DAGARI BUILDING MATERIALS</p>
+    <h2>Set a new password</h2>
+    <p class="login-help" id="resetPasswordMessage">Enter a new password for your account.</p>
+    <div class="field"><label>New password</label><input id="newPassword" type="password" autocomplete="new-password" minlength="6" required></div>
+    <div class="field"><label>Confirm new password</label><input id="confirmNewPassword" type="password" autocomplete="new-password" minlength="6" required></div>
+    <p class="login-error" id="resetPasswordError" role="alert"></p>
+    <button class="primary login-button" type="submit">Save new password</button>
+  </form>
+  <div class="login-powered-by" aria-label="Powered by DAGARI-JR"><span>POWERED BY</span><strong>Dagari-Jr</strong></div>
+</div>
+
+<div class="toast" id="toast"></div>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="supabase-config.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
