@@ -9,7 +9,7 @@ drop policy if exists "Members can read their own role" on public.dagari_members
 create policy "Members can read their own role"
   on public.dagari_members for select to authenticated
   using (user_id = auth.uid());
-grant select on public.dagari_members to authenticated;
+grant select on public.dagari_members to authenticated; grant select, insert, update, delete on public.dagari_members to service_role;
 
 create table if not exists public.dagari_state (
   id text primary key check (id = 'main'),
