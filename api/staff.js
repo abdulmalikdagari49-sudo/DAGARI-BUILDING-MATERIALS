@@ -137,14 +137,42 @@ module.exports = async function handler(req, res) {
       const invitePath = redirectTo
         ? `/auth/v1/invite?redirect_to=${encodeURIComponent(redirectTo)}`
         : '/auth/v1/invite';
-      const invited = await supabaseRequest(baseUrl, invitePath, {
-        method: 'POST',
-        headers: serviceHeaders(serviceRoleKey),
-        body: JSON.stringify({ email })
-      });
-      const invitedUser = invited && (invited.user || invited);
+      let invitedUser;
+      let accountAlreadyExisted = false;
+      try {
+        const invited = await supabaseRequest(baseUrl, invitePath, {
+          method: 'POST',
+          headers: serviceHeaders(serviceRoleKey),
+          body: JSON.stringify({ email })
+        });
+        invitedUser = invited && (invited.user || invited);
+      } catch (error) {
+        if (!/already (?:been )?registered/i.test(error.message || '')) throw error;
+        const users = await listAuthUsers(baseUrl, serviceRoleKey);
+        invitedUser = users.find((user) => user.email && user.email.toLowerCase() === email);
+        if (!invitedUser) throw error;
+        accountAlreadyExisted = true;
+      }
       if (!invitedUser || !UUID_PATTERN.test(invitedUser.id || '')) {
-        throw new Error('Supabase did not return the invited user account');
+        throw new Error('Supabase did not return a valid user account');
+      }
+
+      if (accountAlreadyExisted) {
+        const memberships = await supabaseRequest(
+          baseUrl,
+          `/rest/v1/dagari_members?user_id=eq.${encodeURIComponent(invitedUser.id)}&select=role`,
+          { headers: serviceHeaders(serviceRoleKey) }
+        );
+        if (!Array.isArray(memberships)) throw new Error('Supabase returned an invalid membership result');
+        if (memberships.some((member) => member.role === 'admin')) {
+          throw createError('That account already has Dagari administrator access.', 409);
+        }
+        if (memberships.some((member) => member.role === 'staff')) {
+          return sendJson(res, 200, {
+            email,
+            message: 'This account already has Dagari staff access.'
+          });
+        }
       }
 
       try {
@@ -160,19 +188,25 @@ module.exports = async function handler(req, res) {
           }
         );
       } catch (error) {
-        try {
-          await supabaseRequest(
-            baseUrl,
-            `/auth/v1/admin/users/${encodeURIComponent(invitedUser.id)}`,
-            { method: 'DELETE', headers: serviceHeaders(serviceRoleKey) }
-          );
-        } catch (cleanupError) {
-          console.error('Could not remove invited user after staff-role assignment failed', cleanupError);
+        if (!accountAlreadyExisted) {
+          try {
+            await supabaseRequest(
+              baseUrl,
+              `/auth/v1/admin/users/${encodeURIComponent(invitedUser.id)}`,
+              { method: 'DELETE', headers: serviceHeaders(serviceRoleKey) }
+            );
+          } catch (cleanupError) {
+            console.error('Could not remove invited user after staff-role assignment failed', cleanupError);
+          }
         }
-        throw new Error(`The invitation was created, but the staff role could not be assigned: ${error.message}`);
+        const source = accountAlreadyExisted ? 'The existing account was found' : 'The invitation was created';
+        throw new Error(`${source}, but the staff role could not be assigned: ${error.message}`);
       }
 
-      return sendJson(res, 201, { email, message: 'Staff invitation sent.' });
+      const message = accountAlreadyExisted
+        ? 'This email already has an account. Dagari staff access has been added; the user can sign in with their existing account.'
+        : 'Staff invitation sent.';
+      return sendJson(res, accountAlreadyExisted ? 200 : 201, { email, message });
     }
 
     if (body.action === 'remove') {
